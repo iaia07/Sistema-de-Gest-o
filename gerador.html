@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Setor Seguro — Registrar ocorrência</title>
+    <meta name="description" content="Registre condições inseguras ou falhas de higiene identificadas no ambiente de trabalho.">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="gerador.css">
+</head>
+<body>
+
+    <div class="app-shell app-shell--single">
+
+        <div class="app-main">
+
+            <header class="topbar">
+                <div class="crumbs">
+                    <a href="index.html" class="crumb-brand" aria-label="Setor Seguro — início">
+                        <span class="brand-mark brand-mark--sm">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"></path>
+                                <path d="m9 12 2 2 4-4"></path>
+                            </svg>
+                        </span>
+                        <span>Setor Seguro</span>
+                    </a>
+                    <span class="sep">/</span>
+                    <b>Novo registro</b>
+                </div>
+                <div class="topbar-right">
+                    <div class="user">
+                        <span class="avatar" id="userInitials">SS</span>
+                        <span class="user-info">
+                            <strong id="userName">Supervisor</strong>
+                            <small>Supervisor de turno</small>
+                        </span>
+                    </div>
+                    <a class="icon-btn" href="index.html" title="Voltar ao painel" aria-label="Voltar ao painel">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M9 14 4 9l5-5"></path>
+                            <path d="M4 9h10a6 6 0 0 1 6 6v4"></path>
+                        </svg>
+                    </a>
+                </div>
+            </header>
+
+            <main class="form-page">
+
+                <a class="back-link" href="index.html">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="19" y1="12" x2="5" y2="12"></line>
+                        <polyline points="12 19 5 12 12 5"></polyline>
+                    </svg>
+                    Voltar ao painel
+                </a>
+
+                <div class="form-head">
+                    <span class="eyebrow">Reporte da equipe</span>
+                    <h1 class="page-title">Registrar ocorrência</h1>
+                    <p>Reporte condições inseguras ou falhas de higiene identificadas no ambiente. O registro fica disponível imediatamente para o supervisor do turno.</p>
+                </div>
+
+                <form id="occurrenceForm" class="panel report-form" novalidate>
+                    <div class="hazard"></div>
+
+                    <section class="form-section">
+                        <div class="form-section-head">
+                            <span class="step">01</span>
+                            <h2>Tipo de registro</h2>
+                            <span class="section-note">Obrigatório</span>
+                        </div>
+
+                        <div class="type-picker">
+                            <label class="type-option">
+                                <input type="radio" name="occType" value="insegura" checked>
+                                <span class="type-card" data-type="insegura">
+                                    <span class="t-icon">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"></path>
+                                            <path d="M12 9v4"></path>
+                                            <path d="M12 17h.01"></path>
+                                        </svg>
+                                    </span>
+                                    <span class="t-copy">
+                                        <strong>Condição insegura</strong>
+                                        <span>Risco de acidente, instalação elétrica, piso, máquina ou equipamento comprometido.</span>
+                                    </span>
+                                    <span class="t-check" aria-hidden="true"></span>
+                                </span>
+                            </label>
+
+                            <label class="type-option">
+                                <input type="radio" name="occType" value="higiene">
+                                <span class="type-card" data-type="higiene">
+                                    <span class="t-icon">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M12 2.69 6.34 8.35a8 8 0 1 0 11.32 0Z"></path>
+                                        </svg>
+                                    </span>
+                                    <span class="t-copy">
+                                        <strong>Falha de higiene</strong>
+                                        <span>Superfície, utensílio, sanitário ou área de manipulação fora do padrão.</span>
+                                    </span>
+                                    <span class="t-check" aria-hidden="true"></span>
+                                </span>
+                            </label>
+                        </div>
+                    </section>
+
+                    <section class="form-section">
+                        <div class="form-section-head">
+                            <span class="step">02</span>
+                            <h2>Local e gravidade</h2>
+                            <span class="section-note">Obrigatório</span>
+                        </div>
+
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="occSetor">Setor</label>
+                                <select id="occSetor" name="setor" required>
+                                    <option value="" selected disabled>Selecione o setor</option>
+                                    <option>Produção</option>
+                                    <option>Almoxarifado</option>
+                                    <option>Expedição</option>
+                                    <option>Manutenção</option>
+                                    <option>Refeitório</option>
+                                    <option>Vestiários e sanitários</option>
+                                    <option>Área externa</option>
+                                    <option>Administrativo</option>
+                                </select>
+                            </div>
+
+                            <div class="field">
+                                <label for="occLocal">Ponto exato</label>
+                                <input type="text" id="occLocal" name="local" placeholder="Ex.: Corredor B, próximo à empilhadeira" required>
+                            </div>
+
+                            <div class="field field--full">
+                                <label>Gravidade</label>
+                                <div class="severity-picker">
+                                    <label class="sev-option">
+                                        <input type="radio" name="occSeverity" value="baixa">
+                                        <span style="--sev:#56d58c">Baixa</span>
+                                    </label>
+                                    <label class="sev-option">
+                                        <input type="radio" name="occSeverity" value="media" checked>
+                                        <span style="--sev:#ffc61a">Média</span>
+                                    </label>
+                                    <label class="sev-option">
+                                        <input type="radio" name="occSeverity" value="alta">
+                                        <span style="--sev:#ff9f43">Alta</span>
+                                    </label>
+                                    <label class="sev-option">
+                                        <input type="radio" name="occSeverity" value="critica">
+                                        <span style="--sev:#ff5f54">Crítica</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="form-section">
+                        <div class="form-section-head">
+                            <span class="step">03</span>
+                            <h2>Descrição</h2>
+                            <span class="section-note">Obrigatório</span>
+                        </div>
+
+                        <div class="field">
+                            <label for="occDesc">O que foi identificado?</label>
+                            <textarea id="occDesc" name="description" rows="4" minlength="12" placeholder="Descreva a situação observada, o risco associado e quem está exposto." required></textarea>
+                        </div>
+
+                        <div class="field">
+                            <label for="occAction">Ação imediata adotada <span class="optional">(opcional)</span></label>
+                            <textarea id="occAction" name="action" rows="2" placeholder="Ex.: área isolada, energia desligada, equipe de limpeza acionada."></textarea>
+                        </div>
+                    </section>
+
+                    <section class="form-section">
+                        <div class="form-section-head">
+                            <span class="step">04</span>
+                            <h2>Evidência</h2>
+                            <span class="section-note">Opcional</span>
+                        </div>
+
+                        <div class="upload-wrap">
+                            <label class="upload" for="occPhoto">
+                                <span class="upload-icon">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                        <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                        <polyline points="21 15 16 10 5 21"></polyline>
+                                    </svg>
+                                </span>
+                                <span class="upload-copy">
+                                    <strong>Selecionar imagem</strong>
+                                    <span>JPG ou PNG · até 2 MB</span>
+                                </span>
+                                <input type="file" id="occPhoto" name="photo" accept="image/*">
+                            </label>
+
+                            <div class="preview" id="photoPreview" hidden>
+                                <img id="photoPreviewImage" alt="Prévia da evidência" src="">
+                                <div class="preview-bar">
+                                    <span id="photoFileName">imagem.jpg</span>
+                                    <button type="button" class="preview-remove" id="removePhoto">Remover</button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <div class="form-actions">
+                        <span class="form-note">Registro vinculado ao turno A · Produção</span>
+                        <a class="btn btn-ghost btn-sm" href="index.html">Cancelar</a>
+                        <button type="submit" class="btn btn-primary btn-sm" id="submitBtn">Enviar registro</button>
+                    </div>
+
+                    <p class="form-message" id="formMessage" role="status" aria-live="polite"></p>
+                </form>
+
+                <p class="form-footnote">Os dados ficam armazenados localmente neste dispositivo. Em produção, este formulário deve ser integrado ao servidor da operação.</p>
+
+            </main>
+
+        </div>
+
+    </div>
+
+    <script src="gerador.js"></script>
+</body>
+</html>

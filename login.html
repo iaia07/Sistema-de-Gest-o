@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Setor Seguro — Acesso</title>
+    <meta name="description" content="Acesso à plataforma de rotinas diárias, segurança e higiene do setor.">
+    <link rel="stylesheet" href="login.css">
+</head>
+<body class="login-page">
+
+    <div class="login-shell">
+
+        <aside class="login-visual">
+            <a class="login-brand" href="login.html" aria-label="Setor Seguro">
+                <span class="login-brand-mark">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"></path>
+                        <path d="m9 12 2 2 4-4"></path>
+                    </svg>
+                </span>
+                <span>
+                    <strong>Setor Seguro</strong>
+                    <small>Rotinas &amp; conformidade</small>
+                </span>
+            </a>
+
+            <div class="login-pitch">
+                <span class="login-kicker">Plataforma operacional</span>
+                <h2>Rotina em dia.<br>Setor <em>sob controle.</em></h2>
+                <p>Registre a abertura e o fechamento do setor, reporte condições inseguras e acompanhe as falhas de higiene em um só lugar.</p>
+
+                <ul class="login-features">
+                    <li>
+                        <span class="tick">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                        </span>
+                        Roteiros diários de abertura e fechamento
+                    </li>
+                    <li>
+                        <span class="tick">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                        </span>
+                        Reporte de riscos e falhas de higiene
+                    </li>
+                    <li>
+                        <span class="tick">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                        </span>
+                        Visão do turno para supervisores e equipe
+                    </li>
+                </ul>
+            </div>
+
+            <div class="login-visual-foot">
+                <span>Ambiente monitorado</span>
+                <span>Segurança · Higiene · Conformidade</span>
+            </div>
+        </aside>
+
+        <section class="login-panel">
+            <a class="panel-brand" href="login.html" aria-label="Setor Seguro">
+                <span class="login-brand-mark">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"></path>
+                        <path d="m9 12 2 2 4-4"></path>
+                    </svg>
+                </span>
+                <span>
+                    <strong>Setor Seguro</strong>
+                    <small>Rotinas &amp; conformidade</small>
+                </span>
+            </a>
+
+            <div class="login-panel-head">
+                <span class="eyebrow">Acesso restrito</span>
+                <h1>Entrar no turno</h1>
+                <p>Use suas credenciais corporativas para acessar o painel de rotinas e ocorrências do setor.</p>
+            </div>
+
+            <form id="loginForm" class="login-form" novalidate>
+                <div class="field">
+                    <label for="email">E-mail corporativo</label>
+                    <div class="input-wrap">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"></path>
+                            <polyline points="22 6 12 13 2 6"></polyline>
+                        </svg>
+                        <input type="email" id="email" name="email" placeholder="nome@empresa.com" autocomplete="email" required>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="senha">Senha</label>
+                    <div class="input-wrap">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                        </svg>
+                        <input type="password" id="senha" name="senha" placeholder="••••••••" autocomplete="current-password" required>
+                        <button type="button" class="toggle-pass" id="togglePass" aria-label="Mostrar senha">mostrar</button>
+                    </div>
+                </div>
+
+                <div class="login-row">
+                    <label class="remember">
+                        <input type="checkbox" id="remember" checked>
+                        Manter sessão neste dispositivo
+                    </label>
+                    <span class="shift-tag">Turno A · 05:30–14:00</span>
+                </div>
+
+                <button type="submit" class="login-submit" id="loginBtn">
+                    <span>Acessar plataforma</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                        <polyline points="12 5 19 12 12 19"></polyline>
+                    </svg>
+                </button>
+
+                <p class="login-message" id="loginMessage" role="status" aria-live="polite"></p>
+            </form>
+
+            <div class="demo-note">
+                <strong>Demonstração:</strong> informe qualquer e-mail válido e uma senha com 4 ou mais caracteres para entrar.
+            </div>
+
+            <div class="login-foot">
+                <span>Setor Seguro © 2026</span>
+                <span>v2.4.0</span>
+            </div>
+        </section>
+
+    </div>
+
+    <script src="login.js"></script>
+</body>
+</html>
