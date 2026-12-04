@@ -19,24 +19,9 @@
         message.className = "login-message" + (ok ? " ok" : "");
     }
 
-    function deriveName(email) {
-        const name = email
-            .split("@")[0]
-            .replace(/[._-]+/g, " ")
-            .trim()
-            .split(/\s+/)
-            .filter(Boolean)
-            .map(function (part) {
-                return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
-            })
-            .join(" ");
-
-        return name || "Supervisor";
-    }
-
     function setLoading(loading) {
         loginBtn.disabled = loading;
-        loginBtn.querySelector("span").textContent = loading ? "Verificando..." : "Acessar plataforma";
+        loginBtn.querySelector("span").textContent = loading ? "Verificando..." : "Entrar";
     }
 
     togglePass.addEventListener("click", function () {
@@ -74,13 +59,11 @@
 
         window.setTimeout(function () {
             try {
-                const name = deriveName(email);
-
                 if (rememberInput && !rememberInput.checked) {
-                    sessionStorage.setItem(USER_KEY, name);
+                    sessionStorage.setItem(USER_KEY, email);
                     localStorage.removeItem(USER_KEY);
                 } else {
-                    localStorage.setItem(USER_KEY, name);
+                    localStorage.setItem(USER_KEY, email);
                     sessionStorage.removeItem(USER_KEY);
                 }
 

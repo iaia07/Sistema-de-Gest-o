@@ -1,5 +1,5 @@
 /* =========================================================
-   SETOR SEGURO — Painel de rotinas e ocorrências
+   SETOR SEGURO — Relatórios diários e ocorrências
    Dados persistidos em localStorage.
    ========================================================= */
 (function () {
@@ -7,14 +7,12 @@
 
     const KEYS = {
         ocorrencias: "setorSeguro_ocorrencias",
-        rotinas: "setorSeguro_rotinas",
         usuario: "setorSeguro_usuario"
     };
 
     const ROUTINES = {
         abertura: {
-            label: "Abertura",
-            title: "Abertura de setor",
+            title: "Abertura do setor",
             items: [
                 "Sinalização de segurança e rotas de fuga visíveis",
                 "Extintores e alarmes desobstruídos",
@@ -24,8 +22,7 @@
             ]
         },
         fechamento: {
-            label: "Fechamento",
-            title: "Fechamento de setor",
+            title: "Fechamento do setor",
             items: [
                 "Máquinas e equipamentos desligados",
                 "Resíduos segregados e descartados",
@@ -36,11 +33,48 @@
         }
     };
 
-    const TOTAL_ITEMS = ROUTINES.abertura.items.length + ROUTINES.fechamento.items.length;
+    const REPORTS = [
+        {
+            id: "dia-1",
+            label: "Dia 1",
+            offset: -2,
+            checks: {
+                abertura: [true, true, true, true, true],
+                fechamento: [true, true, true, true, true]
+            }
+        },
+        {
+            id: "dia-2",
+            label: "Dia 2",
+            offset: -1,
+            checks: {
+                abertura: [true, true, true, true, true],
+                fechamento: [true, true, true, false, false]
+            }
+        },
+        {
+            id: "dia-3",
+            label: "Dia 3",
+            offset: 0,
+            checks: {
+                abertura: [false, false, false, false, false],
+                fechamento: [false, false, false, false, false]
+            }
+        }
+    ];
 
-    let day = null;
-    let allDays = null;
-    let todayKey = "";
+    const TYPE_LABEL = {
+        insegura: "Condição insegura",
+        higiene: "Falha de higiene"
+    };
+
+    const SEVERITY_LABEL = {
+        critica: "Crítica",
+        alta: "Alta",
+        media: "Média",
+        baixa: "Baixa"
+    };
+
     let occurrenceFilter = "todas";
 
     /* ---------- Utilidades ---------- */
@@ -118,47 +152,6 @@
         }, 3600);
     }
 
-    /* ---------- Estado do dia ---------- */
-
-    function emptyDay() {
-        return {
-            abertura: { checks: ROUTINES.abertura.items.map(() => false), done: false, time: "" },
-            fechamento: { checks: ROUTINES.fechamento.items.map(() => false), done: false, time: "" }
-        };
-    }
-
-    function normalizeRoutine(source, type) {
-        const base = source && typeof source === "object" ? source : {};
-        const checks = ROUTINES[type].items.map(function (_, index) {
-            return Boolean(base.checks && base.checks[index]);
-        });
-        return {
-            checks: checks,
-            done: Boolean(base.done),
-            time: typeof base.time === "string" ? base.time : ""
-        };
-    }
-
-    function loadDay() {
-        allDays = loadJSON(KEYS.rotinas, {});
-        todayKey = dateKey();
-
-        if (!allDays[todayKey] || typeof allDays[todayKey] !== "object") {
-            allDays[todayKey] = emptyDay();
-        }
-
-        day = {
-            abertura: normalizeRoutine(allDays[todayKey].abertura, "abertura"),
-            fechamento: normalizeRoutine(allDays[todayKey].fechamento, "fechamento")
-        };
-        allDays[todayKey] = day;
-    }
-
-    function persistDay() {
-        allDays[todayKey] = day;
-        saveJSON(KEYS.rotinas, allDays);
-    }
-
     /* ---------- Ocorrências ---------- */
 
     function sampleOccurrences() {
@@ -225,24 +218,28 @@
 
     /* ---------- Cabeçalho / usuário ---------- */
 
+    function initialsFromEmail(value) {
+        const local = String(value).split("@")[0];
+        const parts = local.split(/[._\-\s]+/).filter(Boolean);
+        const letters = parts.length > 1
+            ? parts.slice(0, 2).map(function (part) { return part.charAt(0); }).join("")
+            : local.slice(0, 2);
+
+        return letters.toUpperCase() || "SS";
+    }
+
     function hydrateUser() {
         const stored = (
             localStorage.getItem(KEYS.usuario) ||
             sessionStorage.getItem(KEYS.usuario) ||
             ""
         ).trim();
-        const name = stored || "Rafael Souza";
-        const initials = name
-            .split(/\s+/)
-            .filter(Boolean)
-            .slice(0, 2)
-            .map(function (part) { return part.charAt(0); })
-            .join("")
-            .toUpperCase() || "SS";
+        const name = stored || "Supervisor";
 
-        document.getElementById("userName").textContent = name;
-        document.getElementById("userInitials").textContent = initials;
-        document.getElementById("summarySupervisor").textContent = name;
+        const nameEl = document.getElementById("userName");
+        const initialsEl = document.getElementById("userInitials");
+        if (nameEl) nameEl.textContent = name;
+        if (initialsEl) initialsEl.textContent = initialsFromEmail(name);
     }
 
     function renderDates() {
@@ -252,221 +249,183 @@
             .replace(/\./g, "")
             .toUpperCase();
 
-        document.getElementById("todayLabel").textContent = label;
-        document.getElementById("todayTag").textContent = label;
-        document.getElementById("footerTime").textContent = currentTime();
+        const todayLabel = document.getElementById("todayLabel");
+        const footerTime = document.getElementById("footerTime");
+        if (todayLabel) todayLabel.textContent = label;
+        if (footerTime) footerTime.textContent = currentTime();
     }
 
-    /* ---------- Checklists ---------- */
+    /* ---------- Relatórios ---------- */
 
-    function buildChecklist(type) {
-        const list = document.getElementById(type === "abertura" ? "checkAbertura" : "checkFechamento");
-        if (!list) return;
+    function dateFromOffset(offset) {
+        const date = new Date();
+        date.setDate(date.getDate() + offset);
+        return date;
+    }
 
-        list.innerHTML = "";
-        const routine = day[type];
-
-        ROUTINES[type].items.forEach(function (text, index) {
-            const item = document.createElement("li");
-            const label = document.createElement("label");
-            label.className = "check";
-
-            const input = document.createElement("input");
-            input.type = "checkbox";
-            input.checked = Boolean(routine.checks[index]);
-            input.disabled = routine.done;
-            input.dataset.routine = type;
-            input.dataset.index = String(index);
-
-            const box = document.createElement("span");
-            box.className = "check-box";
-
-            const textSpan = document.createElement("span");
-            textSpan.className = "check-text";
-            textSpan.textContent = text;
-
-            label.append(input, box, textSpan);
-            item.appendChild(label);
-            list.appendChild(item);
+    function formatReportDate(date) {
+        return date.toLocaleDateString("pt-BR", {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric"
         });
     }
 
-    function buildChecklists() {
-        buildChecklist("abertura");
-        buildChecklist("fechamento");
-    }
-
-    function renderRoutine(type) {
-        const routine = day[type];
-        const checked = routine.checks.filter(Boolean).length;
-        const total = routine.checks.length;
+    function reportStats(report) {
+        const abertura = report.checks.abertura.filter(Boolean).length;
+        const fechamento = report.checks.fechamento.filter(Boolean).length;
+        const total = ROUTINES.abertura.items.length + ROUTINES.fechamento.items.length;
+        const checked = abertura + fechamento;
         const percent = Math.round((checked / total) * 100);
-        const suffix = type === "abertura" ? "Abertura" : "Fechamento";
 
-        const count = document.getElementById("count" + suffix);
-        const bar = document.getElementById("bar" + suffix);
-        const status = document.getElementById("status" + suffix);
-        const button = document.getElementById("btn" + suffix);
-        const card = document.querySelector('.routine[data-routine="' + type + '"]');
-        const hint = document.querySelector('[data-hint="' + type + '"]');
+        let status = "Pendente";
+        let statusClass = "";
 
-        if (count) count.textContent = String(checked);
-        if (bar) bar.style.width = percent + "%";
-        if (hint) hint.textContent = "";
-        if (card) card.classList.toggle("is-complete", routine.done);
-
-        if (status) {
-            status.classList.remove("is-progress", "is-done");
-            if (routine.done) {
-                status.textContent = "Concluído";
-                status.classList.add("is-done");
-            } else if (checked > 0) {
-                status.textContent = "Em andamento";
-                status.classList.add("is-progress");
-            } else {
-                status.textContent = "Pendente";
-            }
+        if (checked === total) {
+            status = "Concluído";
+            statusClass = "is-done";
+        } else if (checked > 0) {
+            status = "Em andamento";
+            statusClass = "is-progress";
         }
 
-        if (button) {
-            if (routine.done) {
-                button.textContent = "Concluído · " + (routine.time || currentTime());
-                button.disabled = true;
-            } else {
-                button.textContent = "Concluir roteiro";
-                button.disabled = false;
-            }
-        }
+        return {
+            abertura: abertura,
+            fechamento: fechamento,
+            checked: checked,
+            total: total,
+            percent: percent,
+            status: status,
+            statusClass: statusClass
+        };
     }
 
-    function renderSummary() {
-        const checked =
-            day.abertura.checks.filter(Boolean).length +
-            day.fechamento.checks.filter(Boolean).length;
-        const percent = Math.round((checked / TOTAL_ITEMS) * 100);
-        const doneCount = (day.abertura.done ? 1 : 0) + (day.fechamento.done ? 1 : 0);
-
-        const ring = document.getElementById("shiftRing");
-        if (ring) {
-            ring.style.setProperty("--p", String(percent));
-            ring.setAttribute("aria-label", "Aderência do checklist: " + percent + "%");
-        }
-        document.getElementById("ringPercent").textContent = percent + "%";
-
-        const navRoutines = document.getElementById("navRoteiros");
-        if (navRoutines) navRoutines.textContent = String(2 - doneCount);
-
-        const lastCheck = document.getElementById("lastCheck");
-        if (lastCheck) {
-            const times = [];
-            if (day.abertura.done && day.abertura.time) times.push(day.abertura.time);
-            if (day.fechamento.done && day.fechamento.time) times.push(day.fechamento.time);
-            lastCheck.textContent = times.length ? times[times.length - 1] : "—";
-        }
-
-        renderKPIs();
-    }
-
-    function renderKPIs() {
-        const doneCount = (day.abertura.done ? 1 : 0) + (day.fechamento.done ? 1 : 0);
-        const checked =
-            day.abertura.checks.filter(Boolean).length +
-            day.fechamento.checks.filter(Boolean).length;
-
-        const occurrences = getOccurrences();
-        const open = occurrences.filter(isOpen);
-        const critical = open.filter(function (occurrence) {
-            return occurrence.severity === "critica";
-        }).length;
-        const hygiene = occurrences.filter(function (occurrence) {
-            return occurrence.type === "higiene";
+    function occurrencesForDate(key) {
+        return getOccurrences().filter(function (occurrence) {
+            return dateKey(new Date(occurrence.createdAt)) === key;
         });
-        const openHygiene = hygiene.filter(isOpen).length;
+    }
 
-        document.getElementById("kpiRoteiros").innerHTML = String(doneCount) + "<small>/2</small>";
-        document.getElementById("kpiItens").innerHTML = String(checked) + "<small>/" + TOTAL_ITEMS + "</small>";
-        document.getElementById("kpiOcorrencias").textContent = String(open.length);
-        document.getElementById("kpiCriticas").textContent = String(critical);
-        document.getElementById("kpiHigiene").textContent = String(openHygiene);
+    function renderReports() {
+        const grid = document.getElementById("reportGrid");
+        if (!grid) return;
 
-        document.getElementById("barKpiRoteiros").style.width = (doneCount / 2) * 100 + "%";
-        document.getElementById("barKpiItens").style.width = (checked / TOTAL_ITEMS) * 100 + "%";
-        document.getElementById("barKpiOcorrencias").style.width =
-            (occurrences.length ? (open.length / occurrences.length) * 100 : 0) + "%";
-        document.getElementById("barKpiHigiene").style.width =
-            (hygiene.length ? (openHygiene / hygiene.length) * 100 : 0) + "%";
+        grid.innerHTML = "";
 
-        const navOccurrences = document.getElementById("navOcorrencias");
-        if (navOccurrences) navOccurrences.textContent = String(open.length);
+        REPORTS.forEach(function (report) {
+            const stats = reportStats(report);
+            const date = dateFromOffset(report.offset);
+            const occurrences = occurrencesForDate(dateKey(date));
+            const countLabel = occurrences.length === 1 ? "ocorrência" : "ocorrências";
 
-        const statusCard = document.getElementById("sectorStatus");
-        const statusText = document.getElementById("sectorStatusText");
-        if (statusCard && statusText) {
-            const alert = critical > 0;
-            statusCard.classList.toggle("is-alert", alert);
-            statusText.textContent = alert ? "Atenção no setor" : "Setor operacional";
+            const card = document.createElement("article");
+            card.className = "panel report-card";
+            card.innerHTML =
+                '<div class="report-card-top">' +
+                    '<span class="report-day">' + escapeHTML(report.label) + '</span>' +
+                    '<span class="status-pill ' + stats.statusClass + '">' + stats.status + '</span>' +
+                '</div>' +
+                '<h3>Relatório do ' + escapeHTML(report.label) + '</h3>' +
+                '<p class="report-date">' + formatReportDate(date) + '</p>' +
+                '<div class="report-stats">' +
+                    '<span><b>' + stats.checked + '</b>/' + stats.total + ' itens</span>' +
+                    '<span><b>' + occurrences.length + '</b> ' + countLabel + '</span>' +
+                '</div>' +
+                '<div class="report-progress"><i style="width:' + stats.percent + '%"></i></div>' +
+                '<button type="button" class="btn btn-primary btn-sm" data-report="' + escapeHTML(report.id) + '">Acessar</button>';
+
+            grid.appendChild(card);
+        });
+    }
+
+    function renderReportChecklist(type, checks) {
+        return '<ul class="report-checklist">' +
+            ROUTINES[type].items.map(function (item, index) {
+                const ok = Boolean(checks[index]);
+                return '<li class="' + (ok ? "ok" : "no") + '">' +
+                    '<span class="report-check" aria-hidden="true">' + (ok ? "✓" : "✕") + '</span>' +
+                    '<span>' + escapeHTML(item) + '</span>' +
+                '</li>';
+            }).join("") +
+        '</ul>';
+    }
+
+    function renderReportOccurrences(occurrences) {
+        return '<div class="report-occ-list">' +
+            occurrences.map(function (occurrence) {
+                return '<div class="report-occ">' +
+                    '<div class="report-occ-info">' +
+                        '<strong>' + escapeHTML(occurrence.local) + '</strong>' +
+                        '<span>' + escapeHTML(occurrence.setor) + ' · ' + escapeHTML(occurrence.id) + ' · ' + formatWhen(occurrence.createdAt) + '</span>' +
+                    '</div>' +
+                    '<div class="occ-badges">' +
+                        '<span class="badge ' + severityClass(occurrence.severity) + '">' + (SEVERITY_LABEL[occurrence.severity] || "Média") + '</span>' +
+                        '<span class="badge ' + statusClass(occurrence.status) + '">' + escapeHTML(occurrence.status) + '</span>' +
+                    '</div>' +
+                '</div>';
+            }).join("") +
+        '</div>';
+    }
+
+    function openReport(id) {
+        const report = REPORTS.find(function (item) { return item.id === id; });
+        const dialog = document.getElementById("reportDialog");
+        const body = document.getElementById("reportDialogBody");
+        if (!report || !dialog || !body) return;
+
+        const stats = reportStats(report);
+        const date = dateFromOffset(report.offset);
+        const occurrences = occurrencesForDate(dateKey(date));
+
+        body.innerHTML =
+            '<div class="modal-top">' +
+                '<div>' +
+                    '<span class="eyebrow">' + escapeHTML(report.label) + '</span>' +
+                    '<h2 id="reportDialogTitle">Relatório do ' + escapeHTML(report.label) + '</h2>' +
+                    '<p class="modal-text">' + formatReportDate(date) + '</p>' +
+                    '<div class="detail-badges">' +
+                        '<span class="status-pill ' + stats.statusClass + '">' + stats.status + '</span>' +
+                    '</div>' +
+                '</div>' +
+                '<button type="button" class="modal-close" data-close aria-label="Fechar">' +
+                    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>' +
+                '</button>' +
+            '</div>' +
+            '<dl class="detail-grid">' +
+                '<div><dt>Abertura</dt><dd>' + stats.abertura + '/5 itens</dd></div>' +
+                '<div><dt>Fechamento</dt><dd>' + stats.fechamento + '/5 itens</dd></div>' +
+                '<div><dt>Aderência</dt><dd>' + stats.percent + '%</dd></div>' +
+                '<div><dt>Ocorrências</dt><dd>' + occurrences.length + '</dd></div>' +
+            '</dl>' +
+            '<div class="report-block">' +
+                '<h3>' + ROUTINES.abertura.title + '</h3>' +
+                renderReportChecklist("abertura", report.checks.abertura) +
+            '</div>' +
+            '<div class="report-block">' +
+                '<h3>' + ROUTINES.fechamento.title + '</h3>' +
+                renderReportChecklist("fechamento", report.checks.fechamento) +
+            '</div>' +
+            '<div class="report-block">' +
+                '<h3>Ocorrências do dia</h3>' +
+                (occurrences.length ? renderReportOccurrences(occurrences) : '<p class="report-empty">Nenhuma ocorrência registrada neste dia.</p>') +
+            '</div>' +
+            '<div class="modal-actions">' +
+                '<a class="btn btn-primary btn-sm" href="gerador.html">Registrar ocorrência</a>' +
+                '<button type="button" class="btn btn-ghost btn-sm" data-close>Fechar</button>' +
+            '</div>';
+
+        body.querySelectorAll("[data-close]").forEach(function (button) {
+            button.addEventListener("click", function () { dialog.close(); });
+        });
+
+        if (typeof dialog.showModal === "function") {
+            dialog.showModal();
+        } else {
+            dialog.setAttribute("open", "");
         }
-    }
-
-    function renderAll() {
-        buildChecklists();
-        renderRoutine("abertura");
-        renderRoutine("fechamento");
-        renderSummary();
-        renderOccurrences();
-        renderDates();
-    }
-
-    /* ---------- Ações dos roteiros ---------- */
-
-    function onChecklistChange(event) {
-        const input = event.target;
-        if (!input || input.type !== "checkbox" || !input.dataset.routine) return;
-
-        const type = input.dataset.routine;
-        const index = Number(input.dataset.index);
-        if (!day[type] || day[type].done) return;
-
-        day[type].checks[index] = input.checked;
-        persistDay();
-        renderRoutine(type);
-        renderSummary();
-    }
-
-    function completeRoutine(type) {
-        const routine = day[type];
-        if (!routine || routine.done) return;
-
-        const hint = document.querySelector('[data-hint="' + type + '"]');
-
-        if (!routine.checks.every(Boolean)) {
-            if (hint) hint.textContent = "Marque todos os itens para concluir.";
-            return;
-        }
-
-        routine.done = true;
-        routine.time = currentTime();
-        persistDay();
-        buildChecklists();
-        renderRoutine("abertura");
-        renderRoutine("fechamento");
-        renderSummary();
-        showToast("Roteiro de " + ROUTINES[type].label.toLowerCase() + " concluído às " + routine.time + ".", "success");
     }
 
     /* ---------- Renderização das ocorrências ---------- */
-
-    const TYPE_LABEL = {
-        insegura: "Condição insegura",
-        higiene: "Falha de higiene"
-    };
-
-    const SEVERITY_LABEL = {
-        critica: "Crítica",
-        alta: "Alta",
-        media: "Média",
-        baixa: "Baixa"
-    };
 
     function severityClass(severity) {
         return "sev-" + (SEVERITY_LABEL[severity] ? severity : "media");
@@ -476,13 +435,6 @@
         if (status === "Resolvida") return "st-resolvida";
         if (status === "Em análise") return "st-analise";
         return "st-aberta";
-    }
-
-    function typeIcon(type) {
-        if (type === "higiene") {
-            return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.69 6.34 8.35a8 8 0 1 0 11.32 0Z"></path></svg>';
-        }
-        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>';
     }
 
     function renderOccurrences() {
@@ -518,7 +470,6 @@
             row.setAttribute("aria-label", "Ver detalhes da ocorrência " + occurrence.id);
 
             row.innerHTML =
-                '<span class="occ-icon' + (occurrence.type === "higiene" ? " hygiene" : "") + '">' + typeIcon(occurrence.type) + "</span>" +
                 '<span class="occ-main">' +
                     '<span class="occ-title">' + escapeHTML(occurrence.local) + "</span>" +
                     '<span class="occ-meta">' + escapeHTML(occurrence.setor) + " · " + escapeHTML(occurrence.id) + " · " + formatWhen(occurrence.createdAt) + "</span>" +
@@ -612,7 +563,7 @@
         updateOccurrence(id, { status: "Resolvida", resolvedAt: Date.now() });
         closeOccurrenceDialog();
         renderOccurrences();
-        renderKPIs();
+        renderReports();
         showToast("Ocorrência marcada como resolvida.", "success");
     }
 
@@ -627,7 +578,7 @@
         saveJSON(KEYS.ocorrencias, occurrences);
         closeOccurrenceDialog();
         renderOccurrences();
-        renderKPIs();
+        renderReports();
         showToast("Ocorrência excluída.", "success");
     }
 
@@ -648,7 +599,7 @@
         }
     }
 
-    function confirmSignOut() {
+    function doSignOut() {
         localStorage.removeItem(KEYS.usuario);
         sessionStorage.removeItem(KEYS.usuario);
         window.location.href = "login.html";
@@ -657,15 +608,6 @@
     /* ---------- Inicialização ---------- */
 
     function bindEvents() {
-        document.getElementById("checkAbertura").addEventListener("change", onChecklistChange);
-        document.getElementById("checkFechamento").addEventListener("change", onChecklistChange);
-
-        document.querySelectorAll("[data-complete]").forEach(function (button) {
-            button.addEventListener("click", function () {
-                completeRoutine(button.dataset.complete);
-            });
-        });
-
         document.querySelectorAll(".filter").forEach(function (button) {
             button.addEventListener("click", function () {
                 occurrenceFilter = button.dataset.filter;
@@ -676,31 +618,49 @@
             });
         });
 
-        document.getElementById("signOutBtn").addEventListener("click", openSignOut);
-        document.getElementById("sidebarSignOut").addEventListener("click", function (event) {
-            event.preventDefault();
-            openSignOut();
-        });
+        const reportGrid = document.getElementById("reportGrid");
+        if (reportGrid) {
+            reportGrid.addEventListener("click", function (event) {
+                const button = event.target.closest("[data-report]");
+                if (button) openReport(button.dataset.report);
+            });
+        }
 
-        document.getElementById("cancelSignOut").addEventListener("click", function () {
-            document.getElementById("signOutDialog").close();
-        });
+        const signOutBtn = document.getElementById("signOutBtn");
+        if (signOutBtn) signOutBtn.addEventListener("click", openSignOut);
 
-        document.getElementById("confirmSignOut").addEventListener("click", confirmSignOut);
+        const cancelSignOut = document.getElementById("cancelSignOut");
+        if (cancelSignOut) {
+            cancelSignOut.addEventListener("click", function () {
+                const dialog = document.getElementById("signOutDialog");
+                if (dialog) dialog.close();
+            });
+        }
 
-        const dialog = document.getElementById("occDialog");
-        if (dialog) {
-            dialog.addEventListener("click", function (event) {
-                if (event.target === dialog) dialog.close();
+        const confirmSignOutBtn = document.getElementById("confirmSignOut");
+        if (confirmSignOutBtn) confirmSignOutBtn.addEventListener("click", doSignOut);
+
+        const occDialog = document.getElementById("occDialog");
+        if (occDialog) {
+            occDialog.addEventListener("click", function (event) {
+                if (event.target === occDialog) occDialog.close();
+            });
+        }
+
+        const reportDialog = document.getElementById("reportDialog");
+        if (reportDialog) {
+            reportDialog.addEventListener("click", function (event) {
+                if (event.target === reportDialog) reportDialog.close();
             });
         }
     }
 
     function init() {
         hydrateUser();
-        loadDay();
         bindEvents();
-        renderAll();
+        renderDates();
+        renderReports();
+        renderOccurrences();
     }
 
     document.addEventListener("DOMContentLoaded", init);

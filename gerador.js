@@ -57,20 +57,17 @@
         formMessage.className = "form-message";
     }
 
-    function deriveName(email) {
-        return email
-            .split("@")[0]
-            .replace(/[._-]+/g, " ")
-            .trim()
-            .split(/\s+/)
-            .filter(Boolean)
-            .map(function (part) {
-                return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
-            })
-            .join(" ");
-    }
-
     /* ---------- Cabeçalho ---------- */
+
+    function initialsFromEmail(value) {
+        const local = String(value).split("@")[0];
+        const parts = local.split(/[._\-\s]+/).filter(Boolean);
+        const letters = parts.length > 1
+            ? parts.slice(0, 2).map(function (part) { return part.charAt(0); }).join("")
+            : local.slice(0, 2);
+
+        return letters.toUpperCase() || "SS";
+    }
 
     function hydrateUser() {
         const stored = (
@@ -78,17 +75,10 @@
             sessionStorage.getItem(USER_KEY) ||
             ""
         ).trim();
-        const name = stored || "Rafael Souza";
-        const initials = name
-            .split(/\s+/)
-            .filter(Boolean)
-            .slice(0, 2)
-            .map(function (part) { return part.charAt(0); })
-            .join("")
-            .toUpperCase() || "SS";
+        const name = stored || "Supervisor";
 
         document.getElementById("userName").textContent = name;
-        document.getElementById("userInitials").textContent = initials;
+        document.getElementById("userInitials").textContent = initialsFromEmail(name);
     }
 
     function preselectType() {
@@ -195,9 +185,7 @@
                 localStorage.getItem(USER_KEY) ||
                 sessionStorage.getItem(USER_KEY) ||
                 ""
-            ).trim() ||
-            deriveName("supervisor@empresa.com") ||
-            "Equipe";
+            ).trim() || "Equipe";
 
         const record = {
             id: nextId(occurrences),
